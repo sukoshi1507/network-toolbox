@@ -151,6 +151,7 @@ pub fn show(ui: &mut Ui, core: &mut Core) -> bool {
                 ("Ctrl+M", tr("Compact window")),
                 ("Ctrl+F", tr("Search history")),
                 (tr("Up / Down"), tr("Select a history event")),
+                ("F1", tr("Animated help")),
                 ("F5", tr("Retry driver detection")),
                 (tr("Esc"), tr("Close a dialog")),
             ] {

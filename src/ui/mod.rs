@@ -5,6 +5,7 @@ mod dashboard;
 mod discovery;
 mod flags;
 mod flows_view;
+pub mod help;
 mod history_view;
 mod local;
 mod map_view;
@@ -36,6 +37,8 @@ pub struct Options {
     pub frames: Vec<Vec<u8>>,
     /// Used when the user has not chosen a language.
     pub system_language: Lang,
+    /// Never start the music of the help (tests).
+    pub silent: bool,
 }
 
 impl Options {
@@ -44,6 +47,7 @@ impl Options {
             dirs,
             mock: false,
             frames: Vec::new(),
+            silent: false,
             system_language: if platform::prefers_french() {
                 Lang::Fr
             } else {
@@ -82,6 +86,7 @@ pub struct App {
     share: share::Preview,
     history: history_view::View,
     confirm_clear: bool,
+    pub help: help::View,
 }
 
 impl App {
@@ -91,6 +96,7 @@ impl App {
         egui_extras::install_image_loaders(ctx);
         let repaint = ctx.clone();
         let waker: Waker = Arc::new(move || repaint.request_repaint());
+        let help = help::View::new(options.silent);
         let core = Core::new(options, waker);
         theme::set(core.settings.theme);
         theme::restyle(ctx);
@@ -111,6 +117,7 @@ impl App {
             share: Default::default(),
             history: Default::default(),
             confirm_clear: false,
+            help,
         }
     }
 
@@ -170,6 +177,9 @@ impl App {
             self.tab = Tab::History;
             self.history.focus_search = true;
         }
+        if pressed(Modifiers::NONE, Key::F1) {
+            self.help.open(self.tab);
+        }
         if pressed(Modifiers::NONE, Key::F5) && !self.core.is_mock() {
             self.core.retry_driver();
         }
@@ -196,6 +206,10 @@ impl App {
                 (Tab::Meraki, tr("Meraki")),
             ] {
                 widgets::follow_focus(ui.selectable_value(&mut self.tab, tab, label));
+            }
+            let help = ui.button(RichText::new(tr("Help (F1)")).color(theme::gold()));
+            if widgets::follow_focus(help).clicked() {
+                self.help.open(self.tab);
             }
             ui.add_space(16.0);
             // Tests transmit even in demo mode, so this takes priority.
@@ -292,6 +306,8 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         i18n::set(self.core.lang());
         self.core.tick();
+        self.help
+            .hush_if(ctx.input(|i| i.viewport().minimized == Some(true)));
         theme::set_reduced_motion(
             ctx,
             self.core.os_reduced_motion || self.core.settings.reduce_motion,
@@ -303,6 +319,14 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         i18n::set(self.core.lang());
         let ctx = ui.ctx().clone();
+        if self.help.is_open() {
+            let reduced = self.core.os_reduced_motion || self.core.settings.reduce_motion;
+            if let Some(tab) = help::show(ui, &mut self.core, &mut self.help, reduced) {
+                self.tab = tab;
+            }
+            theme::focus_ring(&ctx);
+            return;
+        }
         self.shortcuts(&ctx);
         self.apply_compact(&ctx);
         if self.traffic.compact {

@@ -17,6 +17,8 @@ fn app(name: &str, mock: bool, size: [f32; 2]) -> Harness<'static, App> {
         cards: root.join("cards"),
     });
     options.mock = mock;
+    // No music from a test run.
+    options.silent = true;
     // Independent of the host's display language.
     options.system_language = Lang::En;
     let mut harness = Harness::builder()
@@ -836,4 +838,65 @@ fn file_dialogs_do_not_block_the_interface() {
         h.run_steps(1);
     }
     assert_eq!(chosen.borrow().as_deref(), Some("picked.mmdb".as_ref()));
+}
+
+#[test]
+fn animated_help_opens_turns_pages_and_leads_to_a_tab() {
+    let mut h = app("ui-help", true, [1280.0, 820.0]);
+    // Animations never settle, so step instead of running to a standstill.
+    h.key_press(egui::Key::F1);
+    h.run_steps(3);
+    assert!(h.state().help.is_open());
+    h.get_by_label_contains("A guided tour of every tab");
+    for page in 0..11 {
+        assert_eq!(h.state().help.page(), page);
+        h.run_steps(90);
+        screenshot(&mut h, &format!("help-{page:02}"));
+        h.key_press(egui::Key::ArrowRight);
+        h.run_steps(3);
+    }
+    assert_eq!(h.state().help.page(), 0);
+    h.key_press(egui::Key::ArrowRight);
+    h.run_steps(3);
+    h.get_by_label("Open this tab").click();
+    h.run_steps(3);
+    assert!(!h.state().help.is_open());
+    assert_eq!(h.state().tab, Tab::Discovery);
+}
+
+#[test]
+fn help_follows_the_current_tab_fits_a_small_french_window_and_closes() {
+    let mut h = app("ui-help-small", true, [520.0, 400.0]);
+    h.state_mut().core.set_language(Some(Lang::Fr));
+    h.state_mut().tab = Tab::Traffic;
+    h.run_steps(2);
+    h.key_press(egui::Key::F1);
+    h.run_steps(90);
+    assert_eq!(h.state().help.page(), 4);
+    screenshot(&mut h, "help-small-fr");
+    // The music choice is remembered.
+    h.key_press(egui::Key::M);
+    h.run_steps(3);
+    assert!(h.state().core.settings.help_muted);
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(!h.state().help.is_open());
+    assert_eq!(h.state().tab, Tab::Traffic);
+}
+
+#[test]
+fn help_turns_its_own_pages_unless_held_or_motion_is_reduced() {
+    let mut h = app("ui-help-pages", true, [1000.0, 700.0]);
+    h.key_press(egui::Key::F1);
+    h.run_steps(130);
+    assert_eq!(h.state().help.page(), 1, "a page turns after a while");
+    h.key_press(egui::Key::P);
+    h.run_steps(130);
+    assert_eq!(h.state().help.page(), 1, "held");
+    h.key_press(egui::Key::P);
+    h.state_mut().core.settings.reduce_motion = true;
+    h.run_steps(130);
+    assert_eq!(h.state().help.page(), 1, "nothing moves by itself");
+    assert!(h.query_by_label("Pause").is_none());
+    screenshot(&mut h, "help-still");
 }

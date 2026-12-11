@@ -940,4 +940,196 @@ pub const TABLE: &[(&str, &str)] = &[
         "Npcap is not installed (wpcap.dll was not found).",
         "Npcap n'est pas installé (wpcap.dll introuvable).",
     ),
+    ("Help (F1)", "Aide (F1)"),
+    ("Animated help", "Aide animée"),
+    (
+        "A guided tour of every tab, with music.",
+        "Une visite guidée de chaque onglet, en musique.",
+    ),
+    (
+        "Left and right arrows turn the pages.",
+        "Les flèches gauche et droite tournent les pages.",
+    ),
+    (
+        "P keeps the page, M switches the music, Esc closes.",
+        "P garde la page, M coupe la musique, Échap ferme.",
+    ),
+    (
+        "F1 brings you back here at any time.",
+        "F1 vous ramène ici à tout moment.",
+    ),
+    (
+        "Plug in a cable and choose the adapter.",
+        "Branchez un câble et choisissez la carte réseau.",
+    ),
+    (
+        "The switch announces itself with CDP or LLDP: name, port, VLAN, PoE, speed.",
+        "Le switch s'annonce en CDP ou LLDP : nom, port, VLAN, PoE, vitesse.",
+    ),
+    (
+        "Announcements come every 30 to 60 seconds, so be patient.",
+        "Les annonces arrivent toutes les 30 à 60 secondes : patience.",
+    ),
+    (
+        "Wi-Fi rarely receives them.",
+        "Le Wi-Fi les reçoit rarement.",
+    ),
+    (
+        "The share button makes a picture card of what was found.",
+        "Le bouton de partage crée une carte image du résultat.",
+    ),
+    (
+        "What does this port let in? Look without sending anything.",
+        "Que laisse passer ce port ? Regardez sans rien émettre.",
+    ),
+    (
+        "Address, gateway, DHCP answer and the hosts heard through ARP.",
+        "Adresse, passerelle, réponse DHCP et hôtes entendus en ARP.",
+    ),
+    (
+        "Other hosts than the gateway mean layer 2 is not fully isolated.",
+        "D'autres hôtes que la passerelle : la couche 2 n'est pas isolée.",
+    ),
+    (
+        "Copy or save the report for your ticket.",
+        "Copiez ou enregistrez le rapport pour votre ticket.",
+    ),
+    (
+        "These tests talk on the network, unlike discovery, history and the map.",
+        "Ces tests émettent sur le réseau, contrairement à la découverte et à la carte.",
+    ),
+    (
+        "It stays locked until you confirm that you are allowed to.",
+        "Il reste verrouillé tant que vous n'avez pas confirmé votre autorisation.",
+    ),
+    (
+        "Ping, port test, DNS, ARP scan and DHCP probe, one at a time.",
+        "Ping, test de port, DNS, balayage ARP et sonde DHCP, un à la fois.",
+    ),
+    (
+        "Every test is written to a journal. ICMP and ARP scan need Windows.",
+        "Chaque test est journalisé. ICMP et balayage ARP demandent Windows.",
+    ),
+    (
+        "Start a session to see who talks to this PC, by host, service and program.",
+        "Lancez une session pour voir qui parle à ce PC : hôte, service, programme.",
+    ),
+    (
+        "Capture filters, alerts, a blacklist and PCAP export are there.",
+        "Filtres de capture, alertes, liste noire et export PCAP sont là.",
+    ),
+    (
+        "Ctrl+M shrinks the window to the current rates.",
+        "Ctrl+M réduit la fenêtre aux débits actuels.",
+    ),
+    (
+        "It also reads capture files and collects IPFIX or NetFlow v9.",
+        "Il lit aussi les fichiers de capture et collecte IPFIX ou NetFlow v9.",
+    ),
+    (
+        "Every switch and port this PC has seen, drawn from the history.",
+        "Chaque switch et port vu par ce PC, d'après l'historique.",
+    ),
+    (
+        "Name the socket or desk while you are standing next to it.",
+        "Nommez la prise ou le bureau pendant que vous êtes devant.",
+    ),
+    (
+        "Export to CSV, or to draw.io for a diagram.",
+        "Export en CSV, ou vers draw.io pour un schéma.",
+    ),
+    (
+        "Each observation is kept on this PC only.",
+        "Chaque observation reste sur ce PC.",
+    ),
+    (
+        "Ctrl+F searches a switch, a port, a VLAN or an address.",
+        "Ctrl+F cherche un switch, un port, un VLAN ou une adresse.",
+    ),
+    (
+        "Export CSV, JSON or PCAP, everything or what is shown.",
+        "Export CSV, JSON ou PCAP, tout ou seulement l'affichage.",
+    ),
+    (
+        "These are past observations, not the state of the network now.",
+        "Ce sont des observations passées, pas l'état actuel du réseau.",
+    ),
+    (
+        "Reads your Meraki dashboard and changes nothing.",
+        "Lit votre tableau de bord Meraki sans rien modifier.",
+    ),
+    (
+        "Organisations, networks, devices and switch ports.",
+        "Organisations, réseaux, équipements et ports de switch.",
+    ),
+    (
+        "This one goes to the internet, and each request is journaled.",
+        "Celui-ci sort sur internet et chaque requête est journalisée.",
+    ),
+    (
+        "The API key stays in memory and is never saved.",
+        "La clé API reste en mémoire, jamais enregistrée.",
+    ),
+    (
+        "English or French, four colour themes, less motion.",
+        "Français ou anglais, quatre thèmes, moins d'animations.",
+    ),
+    (
+        "Give your own .mmdb files to see countries and network owners.",
+        "Ajoutez vos fichiers .mmdb pour voir pays et opérateurs.",
+    ),
+    (
+        "Host name lookup is off until you ask: your DNS server would see it.",
+        "La résolution des noms est coupée par défaut : votre DNS la verrait.",
+    ),
+    (
+        "Demo mode replays sample frames, with no network needed.",
+        "Le mode démo rejoue des trames d'exemple, sans réseau.",
+    ),
+    ("Play fair", "Jouer franc jeu"),
+    (
+        "Use only on networks you are authorised to inspect and test.",
+        "Uniquement sur les réseaux que vous avez le droit d'examiner.",
+    ),
+    (
+        "History, cards and exports contain network identifiers.",
+        "Historique, cartes et exports contiennent des identifiants réseau.",
+    ),
+    (
+        "Read them before you share them.",
+        "Relisez-les avant de les partager.",
+    ),
+    (
+        "On Windows, capture needs Npcap.",
+        "Sous Windows, la capture demande Npcap.",
+    ),
+    ("The end", "Fin"),
+    (
+        "Free software under the MIT licence.",
+        "Logiciel libre sous licence MIT.",
+    ),
+    (
+        "Code, pictures and music are computed while you watch.",
+        "Images et musique sont calculées pendant que vous regardez.",
+    ),
+    (
+        "Greetings to everyone who labels their patch panels.",
+        "Salutations à tous ceux qui étiquettent leurs baies.",
+    ),
+    (
+        "Now go and find that port!",
+        "Allez, à la recherche de ce port !",
+    ),
+    ("Previous", "Précédent"),
+    ("Next", "Suivant"),
+    ("Resume", "Reprendre"),
+    ("Pause", "Pause"),
+    ("Music: off", "Musique : non"),
+    ("Music: on", "Musique : oui"),
+    ("Open this tab", "Ouvrir cet onglet"),
+    ("Close help", "Fermer l'aide"),
+    (
+        "NETWORK TOOLBOX ... listen first, transmit only when allowed ... CDP + LLDP + DHCP + ARP ... no cloud needed ... label your cables ... ",
+        "NETWORK TOOLBOX ... écouter d'abord, émettre seulement avec autorisation ... CDP + LLDP + DHCP + ARP ... sans cloud ... étiquetez vos câbles ... ",
+    ),
 ];

@@ -163,7 +163,7 @@ fn focus() -> Color32 {
     }
 }
 
-fn title_family() -> FontFamily {
+pub fn title_family() -> FontFamily {
     FontFamily::Name("title".into())
 }
 

@@ -2,7 +2,7 @@
 # Builds the working tree this file sits in (packaging/arch/ inside the repository):
 #   cd packaging/arch && makepkg -si
 pkgname=network-toolbox
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
 pkgdesc="Network toolbox: CDP/LLDP neighbours, traffic analysis, flows, Meraki (read-only)"
 arch=('x86_64')

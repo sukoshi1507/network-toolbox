@@ -9,6 +9,19 @@ at a time and journals each one in `active.log`. The *Traffic* tab can also
 receive IPFIX / NetFlow v9 exports (it only listens), and the *Meraki* tab reads
 the dashboard (read only; the API key stays in memory).
 
+## Help
+
+`F1`, or the *Help* button, opens a tour of every tab in the manner of an old
+demo: one effect per page, a chiptune and a scroller, all computed by the
+program (no picture or audio file). Left and right turn the pages, `P` keeps the
+current one, `M` switches the music (remembered), `Esc` closes. With Windows
+animation effects off, or *Always reduce motion*, the pages stand still. On
+Linux the music needs `pw-cat` or `aplay`.
+
+The 3D engine and the music come from
+[zerostack-cardputer3d](https://github.com/sukoshi1507/zerostack-cardputer3d)
+(MIT).
+
 ## Build (from Arch Linux)
 
 ```sh
@@ -61,6 +74,7 @@ UI tests render screenshots into `target/tmp/`.
 | `src/inventory.rs` | Passive switch/port map, CSV and draw.io export |
 | `src/card.rs` | Share card PNG |
 | `src/ui/` | Interface, one file per view |
+| `src/ui/help/` | Animated help: pages, effects, music |
 | `src/report.rs` | Segmentation report (Markdown) |
 | `src/i18n.rs`, `src/french.rs` | English and French text |
 | `src/brand.rs` | Product name |

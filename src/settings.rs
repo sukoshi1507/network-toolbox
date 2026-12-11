@@ -29,6 +29,8 @@ pub struct Settings {
     /// Ask the adapter's DNS server for the names of remote hosts. Off by
     /// default: it tells that server which addresses this PC talks to.
     pub reverse_dns: bool,
+    /// The music of the animated help is switched off.
+    pub help_muted: bool,
 }
 
 impl Settings {
