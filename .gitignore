@@ -17,3 +17,4 @@
 *.mov
 *.MOV
 *.mp4
+/dist/

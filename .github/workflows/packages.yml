@@ -1,0 +1,64 @@
+name: Linux packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - packaging/**
+      - .github/workflows/packages.yml
+      - Cargo.toml
+      - Cargo.lock
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: arch
+            image: archlinux:latest
+          - distro: ubuntu
+            image: ubuntu:22.04
+          - distro: fedora
+            image: fedora:latest
+          - distro: opensuse
+            image: opensuse/tumbleweed:latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the package
+        run: docker run --rm -v "$PWD:/work" -w /work ${{ matrix.image }} sh packaging/build.sh ${{ matrix.distro }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.distro }}
+          path: dist/*
+
+  # Each package installed in a clean container, on every distribution it is meant for.
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {distro: arch, image: "archlinux:latest"}
+          - {distro: ubuntu, image: "ubuntu:22.04"}
+          - {distro: ubuntu, image: "ubuntu:24.04"}
+          - {distro: ubuntu, image: "debian:12"}
+          - {distro: ubuntu, image: "debian:13"}
+          - {distro: fedora, image: "fedora:latest"}
+          - {distro: opensuse, image: "opensuse/tumbleweed:latest"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: package-${{ matrix.distro }}
+          path: dist
+      - name: Install and start
+        run: docker run --rm -v "$PWD:/work" -w /work ${{ matrix.image }} sh -c 'sh packaging/verify.sh dist/*'

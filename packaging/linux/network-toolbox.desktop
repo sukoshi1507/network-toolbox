@@ -5,3 +5,6 @@ Comment=CDP/LLDP neighbours, traffic analysis, flows and Meraki dashboard
 Exec=network-toolbox
 Terminal=false
 Categories=Network;System;
+Icon=network-toolbox
+StartupWMClass=network-toolbox
+Keywords=CDP;LLDP;pcap;NetFlow;IPFIX;Meraki;

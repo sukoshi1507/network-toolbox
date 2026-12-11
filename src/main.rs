@@ -40,6 +40,8 @@ fn main() -> eframe::Result {
     let native = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(brand::APP_NAME)
+            // Matches the name of the Linux desktop entry, for its icon.
+            .with_app_id("network-toolbox")
             .with_icon(egui::IconData {
                 rgba: retro::icon(64),
                 width: 64,

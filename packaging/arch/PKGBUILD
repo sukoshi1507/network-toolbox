@@ -2,14 +2,20 @@
 # Builds the working tree this file sits in (packaging/arch/ inside the repository):
 #   cd packaging/arch && makepkg -si
 pkgname=network-toolbox
-pkgver=0.6.0
+pkgver=0.6.1
 pkgrel=1
 pkgdesc="Network toolbox: CDP/LLDP neighbours, traffic analysis, flows, Meraki (read-only)"
 arch=('x86_64')
 url="https://github.com/sukoshi1507/network-toolbox"
 license=('MIT')
-depends=('libpcap' 'gcc-libs' 'openssl' 'vulkan-icd-loader' 'libxkbcommon' 'wayland' 'libx11')
+# Most of these are loaded at run time, so nothing finds them automatically.
+depends=('libpcap' 'gcc-libs' 'openssl' 'vulkan-icd-loader' 'libglvnd' 'fontconfig' 'dbus'
+  'wayland' 'libxkbcommon' 'libxkbcommon-x11' 'libx11' 'libxcursor' 'libxi')
+optdepends=('pipewire-audio: music of the built-in help'
+  'alsa-utils: music of the built-in help, without PipeWire'
+  'xdg-desktop-portal: file dialogs')
 makedepends=('cargo' 'pkgconf')
+options=('!debug')
 install=network-toolbox.install
 
 prepare() {
@@ -25,12 +31,5 @@ build() {
 
 package() {
   cd "$startdir/../.."
-  install -Dm755 "$srcdir/target/release/network-toolbox" "$pkgdir/usr/bin/network-toolbox"
-  install -Dm644 packaging/arch/network-toolbox.desktop \
-    "$pkgdir/usr/share/applications/network-toolbox.desktop"
-  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
-  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  install -Dm644 assets/fonts/OFL-PressStart2P.txt "$pkgdir/usr/share/licenses/$pkgname/OFL-PressStart2P.txt"
-  install -Dm644 assets/fonts/OFL-VT323.txt "$pkgdir/usr/share/licenses/$pkgname/OFL-VT323.txt"
-  install -Dm644 assets/flags/LICENSE-circle-flags.md "$pkgdir/usr/share/licenses/$pkgname/LICENSE-circle-flags.md"
+  sh packaging/linux/install.sh "$pkgdir" "$srcdir/target/release/network-toolbox"
 }

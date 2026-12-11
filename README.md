@@ -23,7 +23,27 @@ The 3D engine and the music come from
 [zerostack-cardputer3d](https://github.com/sukoshi1507/zerostack-cardputer3d)
 (MIT).
 
-## Build (from Arch Linux)
+## Install
+
+Packages are on the [releases page](https://github.com/sukoshi1507/network-toolbox/releases/latest),
+with their `SHA256SUMS`. They are not signed.
+
+| System | File | Install |
+|---|---|---|
+| Windows 11 | `network-toolbox.exe` | run it; capture needs [Npcap](https://npcap.com) |
+| Arch Linux and derivatives | `.pkg.tar.zst` | `sudo pacman -U network-toolbox-*.pkg.tar.zst` |
+| Debian 12+, Ubuntu 22.04+ | `.deb` | `sudo apt install ./network-toolbox_*.deb` |
+| Fedora | `.fedora.x86_64.rpm` | `sudo dnf install ./network-toolbox-*.fedora.x86_64.rpm` |
+| openSUSE Tumbleweed | `.opensuse.x86_64.rpm` | `sudo zypper install ./network-toolbox-*.opensuse.x86_64.rpm` |
+
+On Linux, capturing needs privileges: start the tool as root, or run this once
+after each installation or upgrade:
+
+```sh
+sudo setcap cap_net_raw,cap_net_admin=eip /usr/bin/network-toolbox
+```
+
+## Build the Windows executable (from Arch Linux)
 
 ```sh
 rustup target add x86_64-pc-windows-msvc
@@ -83,7 +103,9 @@ UI tests render screenshots into `target/tmp/`.
 Data: `%APPDATA%\NetworkToolbox\`. Cards: `%USERPROFILE%\Pictures\NetworkToolbox\`.
 On Linux the data is in `~/.local/share/network-toolbox/`.
 
-On Arch Linux: `cd packaging/arch && makepkg -si`.
+To build the Arch package from the sources: `cd packaging/arch && makepkg -si`.
+The other packages are built by `packaging/build.sh` in a container (see
+`.github/workflows/packages.yml`).
 
 The CardputerZero companion is
 [ZeroNetCDP](https://github.com/sukoshi1507/zeronetcdp).
