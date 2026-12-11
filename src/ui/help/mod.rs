@@ -183,6 +183,10 @@ pub struct View {
     page_started: Option<f64>,
     /// How long this page has been counting towards turning by itself.
     dwell: f64,
+    /// Window time of the previous picture.
+    last_time: Option<f64>,
+    /// The user asked for movement although animations are switched off.
+    animate_anyway: bool,
     effects: Effects,
     canvas: Option<Pixels>,
     leaving: Option<Pixels>,
@@ -214,6 +218,7 @@ impl View {
         self.started = None;
         self.page_started = None;
         self.dwell = 0.0;
+        self.last_time = None;
         self.leaving = None;
     }
 
@@ -251,6 +256,7 @@ enum Action {
     Next,
     Pause,
     Music,
+    Animate,
     Visit(Tab),
     Close,
 }
@@ -279,6 +285,9 @@ fn controls(ui: &mut Ui, view: &View, muted: bool, reduced: bool) -> Option<Acti
                 )
             {
                 action = Some(Action::Pause);
+            }
+            if reduced && button(ui, tr("Animate anyway")) {
+                action = Some(Action::Animate);
             }
             if button(
                 ui,
@@ -327,6 +336,7 @@ fn keys(ui: &Ui) -> Option<Action> {
 
 /// Shows the help over the whole window. Returns the tab the user asked for.
 pub fn show(ui: &mut Ui, core: &mut Core, view: &mut View, reduced: bool) -> Option<Tab> {
+    let reduced = reduced && !view.animate_anyway;
     let mut visit = None;
     let from_keys = keys(ui);
     let muted = core.settings.help_muted;
@@ -337,6 +347,11 @@ pub fn show(ui: &mut Ui, core: &mut Core, view: &mut View, reduced: bool) -> Opt
         Some(Action::Music) => {
             core.settings.help_muted = !muted;
             core.save_settings();
+        }
+        Some(Action::Animate) => {
+            view.animate_anyway = true;
+            view.started = None;
+            view.page_started = None;
         }
         Some(Action::Visit(tab)) => {
             visit = Some(tab);
@@ -356,9 +371,12 @@ pub fn show(ui: &mut Ui, core: &mut Core, view: &mut View, reduced: bool) -> Opt
     let now = ui.input(|i| i.time);
     let started = *view.started.get_or_insert(now);
     let mut page_started = *view.page_started.get_or_insert(now);
+    // Real time since the previous picture; a long gap, such as a minimized
+    // window, does not count.
+    let step = (now - view.last_time.replace(now).unwrap_or(now)).clamp(0.0, 0.5);
     // Pausing holds the page; the picture keeps moving.
     if !reduced && !view.paused {
-        view.dwell += f64::from(ui.input(|i| i.stable_dt));
+        view.dwell += step;
         if view.dwell > PAGE_SECONDS {
             view.turn(1);
             view.page_started = Some(now);

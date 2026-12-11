@@ -1132,4 +1132,5 @@ pub const TABLE: &[(&str, &str)] = &[
         "NETWORK TOOLBOX ... listen first, transmit only when allowed ... CDP + LLDP + DHCP + ARP ... no cloud needed ... label your cables ... ",
         "NETWORK TOOLBOX ... écouter d'abord, émettre seulement avec autorisation ... CDP + LLDP + DHCP + ARP ... sans cloud ... étiquetez vos câbles ... ",
     ),
+    ("Animate anyway", "Animer quand même"),
 ];

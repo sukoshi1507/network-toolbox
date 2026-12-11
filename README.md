@@ -15,7 +15,8 @@ the dashboard (read only; the API key stays in memory).
 demo: one effect per page, a chiptune and a scroller, all computed by the
 program (no picture or audio file). Left and right turn the pages, `P` keeps the
 current one, `M` switches the music (remembered), `Esc` closes. With Windows
-animation effects off, or *Always reduce motion*, the pages stand still. On
+animation effects off, or *Always reduce motion*, the pages stand still until
+*Animate anyway* is chosen. On
 Linux the music needs `pw-cat` or `aplay`.
 
 The 3D engine and the music come from

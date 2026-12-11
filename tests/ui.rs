@@ -887,6 +887,8 @@ fn help_follows_the_current_tab_fits_a_small_french_window_and_closes() {
 #[test]
 fn help_turns_its_own_pages_unless_held_or_motion_is_reduced() {
     let mut h = app("ui-help-pages", true, [1000.0, 700.0]);
+    // Independent of the host's animation setting.
+    h.state_mut().core.os_reduced_motion = false;
     h.key_press(egui::Key::F1);
     h.run_steps(130);
     assert_eq!(h.state().help.page(), 1, "a page turns after a while");
@@ -894,9 +896,12 @@ fn help_turns_its_own_pages_unless_held_or_motion_is_reduced() {
     h.run_steps(130);
     assert_eq!(h.state().help.page(), 1, "held");
     h.key_press(egui::Key::P);
-    h.state_mut().core.settings.reduce_motion = true;
+    h.state_mut().core.os_reduced_motion = true;
     h.run_steps(130);
     assert_eq!(h.state().help.page(), 1, "nothing moves by itself");
     assert!(h.query_by_label("Pause").is_none());
     screenshot(&mut h, "help-still");
+    h.get_by_label("Animate anyway").click();
+    h.run_steps(130);
+    assert_eq!(h.state().help.page(), 2, "unless the user asks");
 }
