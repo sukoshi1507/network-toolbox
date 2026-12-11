@@ -850,7 +850,10 @@ fn animated_help_opens_turns_pages_and_leads_to_a_tab() {
     h.get_by_label_contains("A guided tour of every tab");
     for page in 0..11 {
         assert_eq!(h.state().help.page(), page);
-        h.run_steps(90);
+        // Long enough to finish the transition and type the text. Every
+        // picture is uploaded at the next screenshot, which a machine without a
+        // graphics card does slowly.
+        h.run_steps(24);
         screenshot(&mut h, &format!("help-{page:02}"));
         h.key_press(egui::Key::ArrowRight);
         h.run_steps(3);
@@ -871,7 +874,7 @@ fn help_follows_the_current_tab_fits_a_small_french_window_and_closes() {
     h.state_mut().tab = Tab::Traffic;
     h.run_steps(2);
     h.key_press(egui::Key::F1);
-    h.run_steps(90);
+    h.run_steps(24);
     assert_eq!(h.state().help.page(), 4);
     screenshot(&mut h, "help-small-fr");
     // The music choice is remembered.
@@ -900,7 +903,6 @@ fn help_turns_its_own_pages_unless_held_or_motion_is_reduced() {
     h.run_steps(130);
     assert_eq!(h.state().help.page(), 1, "nothing moves by itself");
     assert!(h.query_by_label("Pause").is_none());
-    screenshot(&mut h, "help-still");
     h.get_by_label("Animate anyway").click();
     h.run_steps(130);
     assert_eq!(h.state().help.page(), 2, "unless the user asks");
