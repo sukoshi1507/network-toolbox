@@ -1,0 +1,76 @@
+[package]
+name = "network-toolbox"
+version = "0.5.0"
+edition = "2024"
+description = "Network toolbox for Windows 11 and Linux"
+license = "MIT"
+repository = "https://github.com/sukoshi1507/network-toolbox"
+publish = false
+
+[[bin]]
+name = "network-toolbox"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+# Without `desktop`: only the frame parsers, the neighbor model, the history
+# and the translations.
+[features]
+default = ["desktop"]
+desktop = [
+    "dep:libloading",
+    "dep:ab_glyph",
+    "dep:arboard",
+    "dep:eframe",
+    "dep:egui",
+    "dep:egui_extras",
+    "dep:epaint_default_fonts",
+    "dep:image",
+    "dep:maxminddb",
+    "dep:rfd",
+    "dep:ureq",
+]
+
+[dependencies]
+libloading = { version = "0.9.1", optional = true }
+ab_glyph = { version = "0.2.32", optional = true }
+arboard = { version = "3.7.0", optional = true }
+chrono = { version = "0.4.45", features = ["serde"] }
+eframe = { version = "0.38.0", optional = true }
+egui = { version = "0.38.0", optional = true }
+egui_extras = { version = "0.38.0", features = ["svg"], optional = true }
+epaint_default_fonts = { version = "0.38.0", optional = true }
+image = { version = "0.25.10", default-features = false, features = ["png"], optional = true }
+maxminddb = { version = "0.33.0", optional = true }
+rfd = { version = "0.18.0", optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls", "gzip"], optional = true }
+
+[target."cfg(unix)".dependencies]
+libc = "0.2"
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_NetworkManagement_WiFi",
+    "Win32_Networking_WinSock",
+    "Win32_Storage_Packaging_Appx",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+wmi = "0.18.4"
+
+[dev-dependencies]
+egui_kittest = { version = "0.38.0", features = ["wgpu", "snapshot", "eframe"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[build-dependencies]
+embed-resource = "3.0.12"

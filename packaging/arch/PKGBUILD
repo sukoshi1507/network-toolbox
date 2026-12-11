@@ -1,0 +1,36 @@
+# Maintainer: the project owner
+# Builds the working tree this file sits in (packaging/arch/ inside the repository):
+#   cd packaging/arch && makepkg -si
+pkgname=network-toolbox
+pkgver=0.5.0
+pkgrel=1
+pkgdesc="Network toolbox: CDP/LLDP neighbours, traffic analysis, flows, Meraki (read-only)"
+arch=('x86_64')
+url="https://github.com/sukoshi1507/network-toolbox"
+license=('MIT')
+depends=('libpcap' 'gcc-libs' 'openssl' 'vulkan-icd-loader' 'libxkbcommon' 'wayland' 'libx11')
+makedepends=('cargo' 'pkgconf')
+install=network-toolbox.install
+
+prepare() {
+  cd "$startdir/../.."
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+  cd "$startdir/../.."
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo build --release --locked
+}
+
+package() {
+  cd "$startdir/../.."
+  install -Dm755 "$srcdir/target/release/network-toolbox" "$pkgdir/usr/bin/network-toolbox"
+  install -Dm644 packaging/arch/network-toolbox.desktop \
+    "$pkgdir/usr/share/applications/network-toolbox.desktop"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 assets/fonts/OFL-PressStart2P.txt "$pkgdir/usr/share/licenses/$pkgname/OFL-PressStart2P.txt"
+  install -Dm644 assets/fonts/OFL-VT323.txt "$pkgdir/usr/share/licenses/$pkgname/OFL-VT323.txt"
+  install -Dm644 assets/flags/LICENSE-circle-flags.md "$pkgdir/usr/share/licenses/$pkgname/LICENSE-circle-flags.md"
+}

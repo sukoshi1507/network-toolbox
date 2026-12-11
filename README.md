@@ -1,0 +1,100 @@
+# Network Toolbox
+
+Network toolbox for wired and Wi-Fi adapters, Windows 11 x64 and Linux, written in Rust, with an 8-bit
+look, in English and French. It listens for CDP and LLDP, shows this PC's adapter configuration and
+describes network segmentation. **Discovery, history and the map never transmit a
+frame.** The separate *Tools* tab does (ping, DNS, port test, ARP scan, DHCP
+probe): it stays locked until the user confirms they may use it, runs one test
+at a time and journals each one in `active.log`. The *Traffic* tab can also
+receive IPFIX / NetFlow v9 exports (it only listens), and the *Meraki* tab reads
+the dashboard (read only; the API key stays in memory).
+
+## Build (from Arch Linux)
+
+```sh
+rustup target add x86_64-pc-windows-msvc
+rustup component add llvm-tools
+cargo install --locked cargo-xwin
+# unzip https://npcap.com/dist/npcap-sdk-1.16.zip into vendor/npcap-sdk/
+
+cargo xwin check --target x86_64-pc-windows-msvc
+cargo xwin build --release --target x86_64-pc-windows-msvc
+```
+
+Output: `target/x86_64-pc-windows-msvc/release/network-toolbox.exe`.
+
+On the PC that runs it, install [Npcap](https://npcap.com). Without it the app
+still starts, and History and Settings work.
+
+## Mock and replay
+
+```sh
+network-toolbox --mock                  # embedded sample traffic
+network-toolbox --replay capture.pcapng # .pcap or .pcapng
+```
+
+Both also run on Linux with `cargo run -- --mock`. Demo data is stored apart
+from real history. `tools/gen_samples.py` regenerates the samples.
+
+## Tests
+
+```sh
+cargo test
+env -u DISPLAY -u WAYLAND_DISPLAY cargo test   # also runs the Share test
+```
+
+UI tests render screenshots into `target/tmp/`.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `src/parse.rs` | CDP and LLDP decoding |
+| `src/netwatch.rs` | DHCP and ARP decoding (segmentation view) |
+| `src/traffic/` | Traffic session: header decoding, counters, services, PCAP writer, offline GeoIP and optional DNS names |
+| `src/flow/` | IPFIX and NetFlow v9 collector (UDP listener, template decoder, bounded flow table) |
+| `src/meraki/` | Read-only Meraki Dashboard API client (HTTPS through the system TLS, key kept in memory) |
+| `src/active/` | Active tests: ICMP/TCP ping, DNS, port, ARP scan, DHCP probe, journal |
+| `src/capture/` | Receive-only Npcap binding, loaded at runtime |
+| `src/platform/` | Adapter information, Windows and Linux |
+| `src/history.rs` | JSON Lines storage, search, CSV/JSON export |
+| `src/inventory.rs` | Passive switch/port map, CSV and draw.io export |
+| `src/card.rs` | Share card PNG |
+| `src/ui/` | Interface, one file per view |
+| `src/report.rs` | Segmentation report (Markdown) |
+| `src/i18n.rs`, `src/french.rs` | English and French text |
+| `src/brand.rs` | Product name |
+
+Data: `%APPDATA%\NetworkToolbox\`. Cards: `%USERPROFILE%\Pictures\NetworkToolbox\`.
+On Linux the data is in `~/.local/share/network-toolbox/`.
+
+On Arch Linux: `cd packaging/arch && makepkg -si`.
+
+The CardputerZero companion is
+[ZeroNetCDP](https://github.com/sukoshi1507/zeronetcdp).
+
+## Notes
+
+- Capture is filtered to CDP, LLDP, ARP and DHCP. Promiscuous mode is on.
+- `build.rs` adds the Npcap SDK to the linker path, but nothing links against
+  `wpcap.lib`: `wpcap.dll` is loaded from System32 at runtime.
+- Fonts: Press Start 2P and VT323, SIL Open Font License (`assets/fonts/`).
+- The DHCP probe sends a Discover only (no Request, so no lease is taken) and
+  times the Offer through the passive capture. The TCP ping is a full connect,
+  not a raw SYN. ICMP and the ARP scan use the Windows IP Helper API and are
+  only built for Windows; their logic is checked by cross-compiling, not run.
+- The *Traffic* tab starts a session on purpose: IP packets to and from this PC
+  (not promiscuous), first 128 bytes only, kept as counters in memory. Frame
+  headers can be exported as PCAP. Country, city and network owner come from
+  MaxMind DB files the user picks (none bundled, nothing sent). Host names are
+  an opt-in DNS PTR lookup sent to the adapter's DNS server, at most about ten
+  a second and 500 a session.
+- Use only on networks you are authorised to inspect and test.
+
+Country flags come from [circle-flags](https://github.com/HatScripts/circle-flags) (MIT, © HatScripts); the licence is in `assets/flags/LICENSE-circle-flags.md`.
+
+## Licence
+
+MIT, see `LICENSE`. The executable is not code-signed: Windows SmartScreen or
+an endpoint protection tool may warn about it. Fonts and flags keep their own
+licences, listed above.

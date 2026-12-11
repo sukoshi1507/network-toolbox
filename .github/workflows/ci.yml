@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable --no-self-update && rustup component add clippy rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked -- --nocapture
+      - run: cargo build --release --locked
+      - name: Smoke test the executable
+        shell: pwsh
+        run: ./tools/smoke.ps1 -Exe target/release/network-toolbox.exe -Out smoke
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            smoke/*.png
+            target/tmp/*.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: network-toolbox-windows-x64
+          path: target/release/network-toolbox.exe

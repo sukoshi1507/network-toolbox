@@ -1,0 +1,11 @@
+post_install() {
+  echo "Capturing packets needs privileges. Either start the tool as root, or give the"
+  echo "binary the capabilities once (they are lost at each upgrade):"
+  echo "  sudo setcap cap_net_raw,cap_net_admin=eip /usr/bin/network-toolbox"
+  echo "Without them the tool still starts: history, settings, the Meraki tab, the flow"
+  echo "collector and capture-file analysis work."
+}
+
+post_upgrade() {
+  post_install
+}

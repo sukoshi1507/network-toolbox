@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Network Toolbox
+Comment=CDP/LLDP neighbours, traffic analysis, flows and Meraki dashboard
+Exec=network-toolbox
+Terminal=false
+Categories=Network;System;
