@@ -25,6 +25,8 @@ Requires:       libX11-xcb.so.1()(64bit)
 Requires:       libXcursor.so.1()(64bit)
 Requires:       libXi.so.6()(64bit)
 Recommends:     xdg-desktop-portal
+Recommends:     iw
+Suggests:       NetworkManager
 
 %description
 Shows the switch and port the computer is plugged into, analyses live or

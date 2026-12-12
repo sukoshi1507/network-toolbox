@@ -848,7 +848,7 @@ fn animated_help_opens_turns_pages_and_leads_to_a_tab() {
     h.run_steps(3);
     assert!(h.state().help.is_open());
     h.get_by_label_contains("A guided tour of every tab");
-    for page in 0..11 {
+    for page in 0..12 {
         assert_eq!(h.state().help.page(), page);
         // Long enough to finish the transition and type the text. Every
         // picture is uploaded at the next screenshot, which a machine without a
@@ -906,4 +906,72 @@ fn help_turns_its_own_pages_unless_held_or_motion_is_reduced() {
     h.get_by_label("Animate anyway").click();
     h.run_steps(130);
     assert_eq!(h.state().help.page(), 2, "unless the user asks");
+}
+
+fn radar(name: &str, size: [f32; 2]) -> Harness<'static, App> {
+    let mut h = app(name, true, size);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num9);
+    h.run_steps(3);
+    assert_eq!(h.state().tab, Tab::Radar);
+    h
+}
+
+fn saved_settings(name: &str) -> String {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::read_to_string(path.join("data/mock/settings.json")).expect("settings")
+}
+
+#[test]
+fn radar_hides_the_chosen_network_until_asked() {
+    let mut h = radar("ui-radar", [1280.0, 900.0]);
+    assert!(h.state().core.settings.radar_hide_target);
+    screenshot(&mut h, "radar-picker");
+    h.get_by_label_contains("Lab-AP").click();
+    h.run_steps(3);
+    assert!(h.query_by_label_contains("Lab-AP").is_none());
+    assert!(h.query_by_label_contains("02:00:00:00:10:01").is_none());
+    h.get_by_label("Target: target locked");
+    h.get_by_label("TARGET LOCKED");
+    h.get_by_label("bssid hidden");
+
+    h.get_by_label("Start hunt").click();
+    h.run_steps(3);
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    h.run_steps(3);
+    screenshot(&mut h, "radar-hunt");
+    h.get_by_label("Calibrate here").click();
+    h.run_steps(3);
+    h.get_by_label("1 calibration points");
+
+    // Turning it off on purpose shows the name again.
+    h.get_by_label("Hide target name").click();
+    h.run_steps(3);
+    h.get_by_label("Target: Lab-AP");
+    assert!(saved_settings("ui-radar").contains("\"radar_hide_target\": false"));
+    h.get_by_label("Stop hunt").click();
+    h.run_steps(3);
+    h.get_by_label("Start hunt");
+}
+
+#[test]
+fn radar_clicks_can_be_silenced_and_the_choice_is_saved() {
+    let mut h = radar("ui-radar-sound", [1000.0, 700.0]);
+    assert!(h.state().core.settings.geiger_sound);
+    h.get_by_label("Geiger clicks (g)").click();
+    h.run_steps(3);
+    assert!(saved_settings("ui-radar-sound").contains("\"geiger_sound\": false"));
+    h.key_press(egui::Key::G);
+    h.run_steps(3);
+    assert!(h.state().core.settings.geiger_sound);
+}
+
+#[test]
+fn radar_fits_a_small_french_window() {
+    let mut h = radar("ui-radar-small", [520.0, 400.0]);
+    h.state_mut().core.set_language(Some(Lang::Fr));
+    h.run_steps(3);
+    h.get_by_label_contains("Lab-AP").click();
+    h.run_steps(3);
+    screenshot(&mut h, "radar-small-fr");
+    h.get_by_label("Lancer la chasse");
 }

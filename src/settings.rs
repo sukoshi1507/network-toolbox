@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     /// Adapter IDs the user chose to monitor.
@@ -31,6 +31,31 @@ pub struct Settings {
     pub reverse_dns: bool,
     /// The music of the animated help is switched off.
     pub help_muted: bool,
+    /// Clicks of the radar, faster as the signal grows.
+    pub geiger_sound: bool,
+    /// Keep the hunted network's name off the screen, for recordings.
+    pub radar_hide_target: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            monitored: Default::default(),
+            show_virtual: false,
+            reduce_motion: false,
+            language: None,
+            geo_city_db: None,
+            geo_asn_db: None,
+            blacklist_file: None,
+            alerts: Default::default(),
+            theme: Default::default(),
+            favorites: Default::default(),
+            reverse_dns: false,
+            help_muted: false,
+            geiger_sound: true,
+            radar_hide_target: true,
+        }
+    }
 }
 
 impl Settings {

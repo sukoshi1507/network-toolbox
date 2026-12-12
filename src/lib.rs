@@ -17,6 +17,7 @@ pub mod model;
 pub mod netwatch;
 pub mod parse;
 pub mod platform;
+pub mod radar;
 #[cfg(feature = "desktop")]
 pub mod replay;
 pub mod report;

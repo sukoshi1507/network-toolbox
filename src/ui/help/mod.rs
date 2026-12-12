@@ -17,7 +17,7 @@ use egui::{
 use fx::{Effect, Effects, HEIGHT};
 use zerostack_cardputer3d::{Pixels, chiptune, hsv};
 
-const PAGES: usize = 11;
+const PAGES: usize = 12;
 /// A page turns by itself after this long (16 bars of the music).
 const PAGE_SECONDS: f64 = 25.6;
 const TRANSITION_SECONDS: f64 = 0.8;
@@ -123,6 +123,21 @@ fn page(index: usize) -> Page {
             ],
         ),
         8 => (
+            Effect::Beacon,
+            Some(Tab::Radar),
+            tr("Radar"),
+            vec![
+                tr(
+                    "Pick an access point, start the hunt and walk: clicks speed up as you get closer.",
+                ),
+                tr("No direction and only a rough distance: walls and bodies change the level."),
+                tr("Without new scans, a network you are not connected to updates rarely."),
+                tr(
+                    "Asking for scans transmits. A monitor mode, not there yet, will cut your Wi-Fi.",
+                ),
+            ],
+        ),
+        9 => (
             Effect::Fractal,
             Some(Tab::Settings),
             tr("Settings"),
@@ -133,7 +148,7 @@ fn page(index: usize) -> Page {
                 tr("Demo mode replays sample frames, with no network needed."),
             ],
         ),
-        9 => (
+        10 => (
             Effect::Rings,
             None,
             tr("Play fair"),
@@ -599,6 +614,7 @@ mod tests {
             Tab::History,
             Tab::Settings,
             Tab::Meraki,
+            Tab::Radar,
         ] {
             assert_eq!(page(page_of(tab)).tab, Some(tab));
         }

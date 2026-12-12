@@ -21,6 +21,7 @@ pub enum Effect {
     Globe,
     Fractal,
     Rings,
+    Beacon,
     Credits,
 }
 
@@ -108,6 +109,22 @@ fn stars(c: &mut Pixels, t: f32, count: u32, speed: f32) {
             c.fill_rect(head.0, head.1, 2, 2, color);
         }
     }
+}
+
+/// Waves leaving a transmitter, and a walker spiralling in towards it.
+fn beacon(c: &mut Pixels, t: f32, kick: f32) {
+    let (cx, cy) = (c.w as f32 / 2.0, c.h as f32 * 0.42);
+    shade_all(c, |x, y, _| {
+        let d = (x as f32 - cx).hypot(y as f32 - cy);
+        let wave = (d * 0.09 - t * 4.0).sin().max(0.0).powi(6);
+        let fade = (1.0 - d / 420.0).max(0.0);
+        mix(0x05070f, hsv(0.45 + d * 0.0006, 0.8, 1.0), wave * fade)
+    });
+    ball(c, cx as i32, cy as i32, 10 + (kick * 5.0) as i32, 0xffcf40);
+    let near = 1.0 - (t * 0.12).fract();
+    let (a, r) = (t * 1.3, 24.0 + near * 130.0);
+    let (x, y) = (cx + a.cos() * r, cy + a.sin() * r * 0.6);
+    ball(c, x as i32, y as i32, 7, 0xff4060);
 }
 
 /// Glowing horizontal bars bouncing between `top` and `top + height`.
@@ -676,6 +693,7 @@ impl Effects {
             Effect::Globe => globe(c, t),
             Effect::Fractal => fractal(c, t, kick),
             Effect::Rings => rings::rings(c, t, 0.08 + t * 0.02, kick, 3),
+            Effect::Beacon => beacon(c, t, kick),
             Effect::Credits => {
                 blobs(c, t);
                 copper(c, t, 0, c.h / 4, 4);
@@ -745,7 +763,7 @@ mod tests {
         }
     }
 
-    const ALL: [Effect; 11] = [
+    const ALL: [Effect; 12] = [
         Effect::Welcome,
         Effect::Switch,
         Effect::Tunnel,
@@ -756,6 +774,7 @@ mod tests {
         Effect::Globe,
         Effect::Fractal,
         Effect::Rings,
+        Effect::Beacon,
         Effect::Credits,
     ];
 

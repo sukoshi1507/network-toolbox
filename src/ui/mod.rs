@@ -10,6 +10,7 @@ mod history_view;
 mod local;
 mod map_view;
 mod meraki_view;
+mod radar_view;
 mod segmentation;
 mod settings_view;
 mod share;
@@ -67,6 +68,7 @@ pub enum Tab {
     History,
     Settings,
     Meraki,
+    Radar,
 }
 
 pub struct App {
@@ -86,6 +88,7 @@ pub struct App {
     share: share::Preview,
     history: history_view::View,
     confirm_clear: bool,
+    radar: radar_view::View,
     pub help: help::View,
 }
 
@@ -97,6 +100,7 @@ impl App {
         let repaint = ctx.clone();
         let waker: Waker = Arc::new(move || repaint.request_repaint());
         let help = help::View::new(options.silent);
+        let radar = radar_view::View::new(options.silent);
         let core = Core::new(options, waker);
         theme::set(core.settings.theme);
         theme::restyle(ctx);
@@ -117,6 +121,7 @@ impl App {
             share: Default::default(),
             history: Default::default(),
             confirm_clear: false,
+            radar,
             help,
         }
     }
@@ -173,6 +178,9 @@ impl App {
         if pressed(Modifiers::COMMAND, Key::Num8) {
             self.tab = Tab::Meraki;
         }
+        if pressed(Modifiers::COMMAND, Key::Num9) {
+            self.tab = Tab::Radar;
+        }
         if pressed(Modifiers::COMMAND, Key::F) {
             self.tab = Tab::History;
             self.history.focus_search = true;
@@ -204,6 +212,7 @@ impl App {
                 (Tab::History, tr("History")),
                 (Tab::Settings, tr("Settings")),
                 (Tab::Meraki, tr("Meraki")),
+                (Tab::Radar, tr("Radar")),
             ] {
                 widgets::follow_focus(ui.selectable_value(&mut self.tab, tab, label));
             }
@@ -215,10 +224,14 @@ impl App {
             // Tests transmit even in demo mode, so this takes priority.
             if self.core.tools.unlocked {
                 ui.label(RichText::new(tr("Active tests enabled")).color(theme::amber()));
+            } else if self.radar.hunting() && self.radar.scanning {
+                ui.label(RichText::new(tr("Signal hunt asks for scans")).color(theme::amber()));
             } else if self.core.traffic.is_some() {
                 ui.label(RichText::new(tr("Traffic analysis running")).color(theme::amber()));
             } else if self.core.is_mock() {
                 ui.label(RichText::new(tr("DEMO MODE: simulated data")).color(theme::amber()));
+            } else if self.radar.hunting() {
+                ui.label(RichText::new(tr("Signal hunt running")).color(theme::amber()));
             } else {
                 ui.label(RichText::new(tr("Passive: receive only")).color(theme::muted()));
             }
@@ -312,6 +325,7 @@ impl eframe::App for App {
             ctx,
             self.core.os_reduced_motion || self.core.settings.reduce_motion,
         );
+        self.radar.run(ctx, &self.core, self.help.is_open());
         // Drives counters, neighbor expiry and mock replay.
         ctx.request_repaint_after(Duration::from_secs(1));
     }
@@ -380,6 +394,7 @@ impl eframe::App for App {
                 shared = history_view::show(ui, &mut self.core, &mut self.history);
             }
             Tab::Meraki => meraki_view::show(ui, &mut self.core, &mut self.meraki),
+            Tab::Radar => radar_view::show(ui, &mut self.core, &mut self.radar),
             Tab::Settings => {
                 if settings_view::show(ui, &mut self.core) {
                     self.confirm_clear = true;
