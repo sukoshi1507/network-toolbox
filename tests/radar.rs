@@ -3,6 +3,7 @@
 
 use network_toolbox::radar::{
     FinderTarget, SignalFinder, Tracker,
+    ble::{Ble, Event, Heard, Scanner, Table, parse_line},
     geiger::{self, FAST_INTERVAL, SLOW_INTERVAL},
     range::{CalibrationError, distance_for, uncertainty_for},
     signal::{DWELL, Dwell, Trend},
@@ -369,4 +370,114 @@ fn radar_settings_default_to_sound_and_privacy() {
     // Also for a settings file written before the radar existed.
     let old: Settings = serde_json::from_str("{\"reduce_motion\":true}").unwrap();
     assert!(old.geiger_sound && old.radar_hide_target);
+}
+
+const TAG: &str = "02:00:00:00:00:21";
+
+#[test]
+fn the_lines_of_bluetoothctl_are_read() {
+    let level = |dbm| Some(Event::Level(TAG.to_owned(), dbm));
+    // Both ways of writing a level, with the colours of the prompt around.
+    assert_eq!(
+        parse_line(
+            "\u{1b}[0;94m[bluetooth]\u{1b}[0m# \r[\u{1}\u{1b}[0;93m\u{2}CHG\u{1b}[0m] Device 02:00:00:00:00:21 RSSI: -60\n"
+        ),
+        level(-60)
+    );
+    assert_eq!(
+        parse_line("[CHG] Device 02:00:00:00:00:21 RSSI: 0xffffffc4 (-60)"),
+        level(-60)
+    );
+    let name = |n: &str| Some(Event::Name(TAG.to_owned(), n.to_owned()));
+    assert_eq!(
+        parse_line("[NEW] Device 02:00:00:00:00:21 Demo tag"),
+        name("Demo tag")
+    );
+    assert_eq!(
+        parse_line("[CHG] Device 02:00:00:00:00:21 Name: Demo: tag"),
+        name("Demo: tag")
+    );
+    // A nameless device is shown by BlueZ as its address with dashes.
+    assert_eq!(
+        parse_line("[NEW] Device 02:00:00:00:00:21 02-00-00-00-00-21"),
+        None
+    );
+    assert_eq!(
+        parse_line("[DEL] Device 02:00:00:00:00:21 Demo tag"),
+        Some(Event::Gone(TAG.to_owned()))
+    );
+    assert_eq!(
+        parse_line("Failed to start discovery: org.bluez.Error.NotReady"),
+        Some(Event::Refused)
+    );
+    for other in [
+        "",
+        "Discovery started",
+        "[CHG] Device 02:00:00:00:00:21 RSSI is nil",
+        "[CHG] Device 02:00:00:00:00:21 TxPower: 4",
+        "[CHG] Device nonsense RSSI: -60",
+        "[CHG] Controller 02:00:00:00:00:01 Discovering: yes",
+    ] {
+        assert_eq!(parse_line(other), None, "{other}");
+    }
+}
+
+#[test]
+fn a_bluetooth_level_counts_once_and_ages_out() {
+    let start = Instant::now();
+    let mut table = Table::default();
+    table.apply(Event::Name(TAG.to_owned(), "Demo tag".to_owned()), start);
+    assert!(
+        table.networks(start).is_empty(),
+        "a name alone is not heard"
+    );
+    table.apply(Event::Level(TAG.to_owned(), -70), start);
+    let first = table.sample(TAG, start).expect("level");
+    assert_eq!(table.sample(TAG, start), Some(first.clone()), "same stamp");
+    table.apply(Event::Level(TAG.to_owned(), -70), start);
+    let second = table.sample(TAG, start).expect("level");
+    assert_eq!(second.dbm, -70);
+    assert_ne!(second.stamp, first.stamp, "a new reading of the same level");
+    let listed = table.networks(start);
+    assert_eq!(listed[0].target.ssid, "Demo tag");
+    assert_eq!(listed[0].target.bssid, TAG);
+
+    let later = start + Duration::from_secs(31);
+    assert!(table.networks(later).is_empty());
+    assert_eq!(table.sample(TAG, later), None);
+    table.apply(Event::Gone(TAG.to_owned()), later);
+    assert_eq!(table.sample(TAG, start), None);
+}
+
+#[test]
+fn the_bluetooth_source_reads_what_the_scanner_heard() {
+    let heard = Heard::default();
+    let target = FinderTarget {
+        bssid: TAG.to_owned(),
+        ..FinderTarget::default()
+    };
+    let mut source = Ble(heard.clone());
+    assert_eq!(source.receiver(), "Bluetooth");
+    assert_eq!(source.sample(&target), None);
+    heard.apply(Event::Level(TAG.to_owned(), -55));
+    assert_eq!(source.sample(&target).map(|m| m.dbm), Some(-55));
+    assert!(!heard.refused());
+    heard.apply(Event::Refused);
+    assert!(heard.refused());
+}
+
+/// Uses the real radio and transmits: run on purpose, with `--ignored`.
+#[test]
+#[ignore]
+fn live_bluetooth_scan() {
+    let heard = Heard::default();
+    let scanner = Scanner::start(&heard).expect("bluetoothctl");
+    std::thread::sleep(Duration::from_secs(10));
+    println!(
+        "heard {} devices, refused: {}",
+        heard.networks().len(),
+        heard.refused()
+    );
+    drop(scanner);
+    assert!(!heard.networks().is_empty());
 }

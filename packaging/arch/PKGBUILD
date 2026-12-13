@@ -2,7 +2,7 @@
 # Builds the working tree this file sits in (packaging/arch/ inside the repository):
 #   cd packaging/arch && makepkg -si
 pkgname=network-toolbox
-pkgver=0.7.0
+pkgver=0.8.0
 pkgrel=1
 pkgdesc="Network toolbox: CDP/LLDP neighbours, traffic analysis, flows, Meraki (read-only)"
 arch=('x86_64')
@@ -15,6 +15,7 @@ optdepends=('pipewire-audio: music of the built-in help, clicks of the radar'
   'alsa-utils: music of the built-in help and radar clicks, without PipeWire'
   'iw: Wi-Fi radar'
   'networkmanager: list of networks in the Wi-Fi radar'
+  'bluez-utils: Bluetooth radar'
   'xdg-desktop-portal: file dialogs')
 makedepends=('cargo' 'pkgconf')
 options=('!debug')

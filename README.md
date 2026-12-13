@@ -26,11 +26,17 @@ The 3D engine and the music come from
 ## Radar
 
 The *Radar* tab (`Ctrl+9`, Linux only for now) follows the signal strength of
-one access point, with Geiger clicks (`g`), a rough distance and calibration.
-It shows no direction. It reads `iw` and NetworkManager (`nmcli`) and, unless
-*Ask for new scans* is ticked, transmits nothing; a network you are not
-connected to then updates rarely. The target's name stays hidden once chosen.
-Clicks need `pw-cat` or `aplay`.
+one Wi-Fi access point or Bluetooth LE device, with Geiger clicks (`g`), a
+rough distance and calibration. It shows no direction. The target's name stays
+hidden once chosen. Clicks need `pw-cat` or `aplay`.
+
+- **Wi-Fi** reads `iw` and NetworkManager (`nmcli`) and, unless *Ask for new
+  scans* is ticked, transmits nothing; a network you are not connected to then
+  updates rarely.
+- **Bluetooth** reads BlueZ (`bluetoothctl`). BlueZ cannot listen without
+  sending scan requests, so nothing is heard until *Scan Bluetooth* is ticked.
+  Phones, watches and trackers often change their address: a target can vanish.
+  A device already connected, or not advertising, is not heard.
 
 ## Install
 
@@ -100,7 +106,7 @@ UI tests render screenshots into `target/tmp/`.
 | `src/active/` | Active tests: ICMP/TCP ping, DNS, port, ARP scan, DHCP probe, journal |
 | `src/capture/` | Receive-only Npcap binding, loaded at runtime |
 | `src/platform/` | Adapter information, Windows and Linux |
-| `src/radar/` | Wi-Fi signal finder: filtering, trend, distance, Geiger clicks |
+| `src/radar/` | Wi-Fi and Bluetooth signal finder: filtering, trend, distance, Geiger clicks |
 | `src/history.rs` | JSON Lines storage, search, CSV/JSON export |
 | `src/inventory.rs` | Passive switch/port map, CSV and draw.io export |
 | `src/card.rs` | Share card PNG |

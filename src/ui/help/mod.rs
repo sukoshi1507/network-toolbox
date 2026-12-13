@@ -128,10 +128,12 @@ fn page(index: usize) -> Page {
             tr("Radar"),
             vec![
                 tr(
-                    "Pick an access point, start the hunt and walk: clicks speed up as you get closer.",
+                    "Pick an access point or a Bluetooth device, start the hunt and walk: clicks speed up as you get closer.",
                 ),
                 tr("No direction and only a rough distance: walls and bodies change the level."),
-                tr("Without new scans, a network you are not connected to updates rarely."),
+                tr(
+                    "Wi-Fi: without new scans, another network updates rarely. Bluetooth only hears while scanning.",
+                ),
                 tr(
                     "Asking for scans transmits. A monitor mode, not there yet, will cut your Wi-Fi.",
                 ),

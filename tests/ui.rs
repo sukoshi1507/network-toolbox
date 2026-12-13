@@ -966,6 +966,26 @@ fn radar_clicks_can_be_silenced_and_the_choice_is_saved() {
 }
 
 #[test]
+fn radar_hunts_a_bluetooth_device() {
+    let mut h = radar("ui-radar-ble", [1280.0, 900.0]);
+    h.get_by_label_contains("Lab-AP").click();
+    h.run_steps(3);
+    h.get_by_label("Bluetooth").click();
+    h.run_steps(3);
+    // Another radio starts over: no target, and the Wi-Fi list is gone.
+    h.get_by_label("Target: none chosen");
+    assert!(h.query_by_label_contains("Lab-AP").is_none());
+    screenshot(&mut h, "radar-bluetooth-picker");
+    h.get_by_label_contains("Demo tag").click();
+    h.run_steps(3);
+    h.get_by_label("address hidden");
+    assert!(h.query_by_label_contains("02:00:00:00:20:01").is_none());
+    h.get_by_label("Start hunt").click();
+    h.run_steps(3);
+    h.get_by_label("Stop hunt");
+}
+
+#[test]
 fn radar_fits_a_small_french_window() {
     let mut h = radar("ui-radar-small", [520.0, 400.0]);
     h.state_mut().core.set_language(Some(Lang::Fr));

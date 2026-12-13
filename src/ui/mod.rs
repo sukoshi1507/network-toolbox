@@ -226,6 +226,8 @@ impl App {
                 ui.label(RichText::new(tr("Active tests enabled")).color(theme::amber()));
             } else if self.radar.hunting() && self.radar.scanning {
                 ui.label(RichText::new(tr("Signal hunt asks for scans")).color(theme::amber()));
+            } else if self.radar.scanning_bluetooth() {
+                ui.label(RichText::new(tr("Bluetooth scan running")).color(theme::amber()));
             } else if self.core.traffic.is_some() {
                 ui.label(RichText::new(tr("Traffic analysis running")).color(theme::amber()));
             } else if self.core.is_mock() {
@@ -325,7 +327,9 @@ impl eframe::App for App {
             ctx,
             self.core.os_reduced_motion || self.core.settings.reduce_motion,
         );
-        self.radar.run(ctx, &self.core, self.help.is_open());
+        let looked_at = self.tab == Tab::Radar;
+        self.radar
+            .run(ctx, &self.core, self.help.is_open(), looked_at);
         // Drives counters, neighbor expiry and mock replay.
         ctx.request_repaint_after(Duration::from_secs(1));
     }

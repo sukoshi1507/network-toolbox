@@ -1,8 +1,9 @@
-//! Wi-Fi signal finder: follows the strength of one access point, to walk
-//! towards it. One omnidirectional antenna gives no direction, so none is shown.
+//! Signal finder: follows the strength of one Wi-Fi access point or Bluetooth
+//! device, to walk towards it. One omnidirectional antenna gives no direction, so none is shown.
 //!
 //! No user interface here: this also builds without the `desktop` feature.
 
+pub mod ble;
 pub mod geiger;
 pub mod range;
 pub mod signal;

@@ -1134,10 +1134,29 @@ pub const TABLE: &[(&str, &str)] = &[
     ),
     ("Animate anyway", "Animer quand même"),
     ("Radar", "Radar"),
-    ("Wi-Fi radar", "Radar Wi-Fi"),
+    ("(unnamed device)", "(appareil sans nom)"),
     (
-        "Follows the strength of one access point. It shows no direction: walk and watch the level.",
-        "Suit la puissance d'un point d'accès. Aucune direction n'est donnée : marchez et surveillez le niveau.",
+        "Bluetooth only hears while scanning, which transmits. Tick the box above.",
+        "Le Bluetooth n'entend que pendant un scan, qui émet. Cochez la case ci-dessus.",
+    ),
+    (
+        "bluetoothctl is missing: install the BlueZ tools.",
+        "bluetoothctl est absent : installez les outils BlueZ.",
+    ),
+    (
+        "Bluetooth is off or blocked. Turn it on in your system, then tick the box again.",
+        "Le Bluetooth est coupé ou bloqué. Activez-le dans le système, puis recochez la case.",
+    ),
+    (
+        "Listening for Bluetooth devices.",
+        "Écoute des appareils Bluetooth.",
+    ),
+    ("address hidden", "adresse masquée"),
+    ("Scan Bluetooth (transmits)", "Scan Bluetooth (émet)"),
+    ("Bluetooth scan running", "Scan Bluetooth en cours"),
+    (
+        "Follows the strength of one Wi-Fi access point or Bluetooth device. It shows no direction: walk and watch the level.",
+        "Suit la force d'un point d'accès Wi-Fi ou d'un appareil Bluetooth. Aucune direction : marchez et regardez le niveau.",
     ),
     (
         "The radar only works on Linux for now.",
@@ -1204,16 +1223,16 @@ pub const TABLE: &[(&str, &str)] = &[
     ("Signal hunt asks for scans", "La chasse demande des scans"),
     ("Signal hunt running", "Chasse au signal en cours"),
     (
-        "Pick an access point, start the hunt and walk: clicks speed up as you get closer.",
-        "Choisissez un point d'accès, lancez la chasse et marchez : les clics accélèrent quand vous approchez.",
+        "Pick an access point or a Bluetooth device, start the hunt and walk: clicks speed up as you get closer.",
+        "Choisissez un point d'accès ou un appareil Bluetooth, lancez la chasse et marchez : les clics s'accélèrent quand vous approchez.",
     ),
     (
         "No direction and only a rough distance: walls and bodies change the level.",
         "Pas de direction, et une distance approximative : les murs et les corps changent le niveau.",
     ),
     (
-        "Without new scans, a network you are not connected to updates rarely.",
-        "Sans nouveaux scans, un réseau auquel vous n'êtes pas connecté change rarement.",
+        "Wi-Fi: without new scans, another network updates rarely. Bluetooth only hears while scanning.",
+        "Wi-Fi : sans nouveaux scans, un autre réseau se met à jour rarement. Le Bluetooth n'entend que pendant un scan.",
     ),
     (
         "Asking for scans transmits. A monitor mode, not there yet, will cut your Wi-Fi.",

@@ -1,9 +1,11 @@
-//! The Wi-Fi radar: pick an access point, then walk towards it.
+//! The radar: pick a Wi-Fi access point or a Bluetooth device, then walk
+//! towards it.
 
 use super::state::Core;
 use super::{theme, widgets};
 use crate::i18n::{tr, trf};
 use crate::platform::Adapter;
+use crate::radar::ble::{self, Heard, Scanner};
 use crate::radar::range::CalibrationError;
 use crate::radar::signal::Trend;
 use crate::radar::sound::Clicker;
@@ -36,7 +38,35 @@ fn demo_networks() -> Vec<Network> {
     .into()
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Radio {
+    Wifi,
+    Bluetooth,
+}
+
+fn demo_devices() -> Vec<Network> {
+    [
+        ("Demo tag", "02:00:00:00:20:01", -58),
+        ("", "02:00:00:00:20:02", -81),
+    ]
+    .map(|(name, address, dbm)| Network {
+        target: FinderTarget {
+            ssid: name.to_owned(),
+            bssid: address.to_owned(),
+            ..FinderTarget::default()
+        },
+        dbm: Some(dbm),
+    })
+    .into()
+}
+
 pub struct View {
+    radio: Radio,
+    heard: Heard,
+    /// Present while Bluetooth is scanning, which transmits.
+    scanner: Option<Scanner>,
+    /// `bluetoothctl` could not be started.
+    no_tool: bool,
     finder: Option<SignalFinder>,
     /// The receiver the finder and the list belong to.
     iface: String,
@@ -56,6 +86,10 @@ pub struct View {
 impl View {
     pub fn new(silent: bool) -> Self {
         View {
+            radio: Radio::Wifi,
+            heard: Heard::default(),
+            scanner: None,
+            no_tool: false,
             finder: None,
             iface: String::new(),
             networks: Vec::new(),
@@ -73,12 +107,38 @@ impl View {
         self.finder.as_ref().is_some_and(SignalFinder::running)
     }
 
+    /// Whether a Bluetooth scan is in progress.
+    pub fn scanning_bluetooth(&self) -> bool {
+        self.scanner.is_some()
+    }
+
+    /// Bluetooth scans only on request, and only while the radar is looked at
+    /// or a hunt goes on.
+    fn keep_scanner(&mut self, ctx: &egui::Context, core: &Core, visible: bool) {
+        let wanted = self.radio == Radio::Bluetooth
+            && self.scanning
+            && (visible || self.hunting())
+            && !core.is_mock()
+            && !self.silent;
+        if !wanted {
+            self.scanner = None;
+            self.no_tool = false;
+            return;
+        }
+        if self.scanner.is_none() && !self.no_tool {
+            self.scanner = Scanner::start(&self.heard).ok();
+            self.no_tool = self.scanner.is_none();
+        }
+        ctx.request_repaint_after(Duration::from_millis(500));
+    }
+
     /// The hunt goes on while another tab is shown: called for every picture.
-    pub fn run(&mut self, ctx: &egui::Context, core: &Core, help_open: bool) {
+    pub fn run(&mut self, ctx: &egui::Context, core: &Core, help_open: bool, visible: bool) {
         // The receiver belongs to demo mode or to this PC.
         if !self.iface.is_empty() && (self.iface == SIMULATED) != core.is_mock() {
             *self = View::new(self.silent);
         }
+        self.keep_scanner(ctx, core, visible);
         let wanted = self.hunting() && core.settings.geiger_sound && !help_open && !self.silent;
         let Some(finder) = self.finder.as_ref().filter(|_| self.hunting()) else {
             self.clicker = None;
@@ -99,7 +159,14 @@ impl View {
     /// Lists the networks again, off the interface thread.
     fn refresh(&mut self, ctx: &egui::Context) {
         if self.iface == SIMULATED {
-            self.networks = demo_networks();
+            self.networks = match self.radio {
+                Radio::Wifi => demo_networks(),
+                Radio::Bluetooth => demo_devices(),
+            };
+            return;
+        }
+        // Bluetooth devices are listed as they are heard.
+        if self.radio == Radio::Bluetooth {
             return;
         }
         if self.listing.is_some() {
@@ -128,6 +195,8 @@ impl View {
         // Another antenna: the signal and the calibration start over.
         let finder = if iface == SIMULATED {
             SignalFinder::simulated()
+        } else if self.radio == Radio::Bluetooth {
+            SignalFinder::new(Box::new(ble::Ble(self.heard.clone())))
         } else {
             SignalFinder::new(Box::new(source::Linux::new(System, iface.clone())))
         };
@@ -137,6 +206,17 @@ impl View {
         self.listing = None;
         self.choosing = true;
         self.refresh(ctx);
+    }
+
+    /// Each radio starts over, and asks again before it transmits.
+    fn select_radio(&mut self, radio: Radio) {
+        if radio == self.radio {
+            return;
+        }
+        *self = View {
+            radio,
+            ..View::new(self.silent)
+        };
     }
 
     fn start_or_stop(&mut self) {
@@ -173,33 +253,47 @@ pub fn show(ui: &mut Ui, core: &mut Core, view: &mut View) {
 }
 
 fn page(ui: &mut Ui, core: &mut Core, view: &mut View) {
-    ui.heading(tr("Wi-Fi radar"));
+    ui.heading(tr("Radar"));
     ui.add(
         egui::Label::new(
             RichText::new(tr(
-                "Follows the strength of one access point. It shows no direction: walk and watch the level.",
+                "Follows the strength of one Wi-Fi access point or Bluetooth device. It shows no direction: walk and watch the level.",
             ))
             .color(theme::muted()),
         )
         .wrap(),
     );
 
+    let linux = cfg!(target_os = "linux");
+    if !linux && !core.is_mock() {
+        ui.colored_label(theme::amber(), tr("The radar only works on Linux for now."));
+        return;
+    }
+    if core.is_mock() || ble::available() {
+        ui.horizontal_wrapped(|ui| {
+            let mut radio = view.radio;
+            for (value, label) in [(Radio::Wifi, "Wi-Fi"), (Radio::Bluetooth, "Bluetooth")] {
+                widgets::follow_focus(ui.selectable_value(&mut radio, value, label));
+            }
+            view.select_radio(radio);
+        });
+    }
+
     let adapters = core.adapters();
     let receivers: Vec<String> = if core.is_mock() {
         vec![SIMULATED.to_owned()]
-    } else if cfg!(target_os = "linux") {
+    } else if view.radio == Radio::Bluetooth {
+        vec!["Bluetooth".to_owned()]
+    } else {
         adapters
             .iter()
             .filter(|a| a.wireless)
             .map(|a| a.id.clone())
             .collect()
-    } else {
-        ui.colored_label(theme::amber(), tr("The radar only works on Linux for now."));
-        return;
     };
     if !receivers.contains(&view.iface) {
-        let first = if core.is_mock() {
-            Some(SIMULATED.to_owned())
+        let first = if core.is_mock() || view.radio == Radio::Bluetooth {
+            receivers.first().cloned()
         } else {
             default_receiver(&adapters)
         };
@@ -208,6 +302,9 @@ fn page(ui: &mut Ui, core: &mut Core, view: &mut View) {
             return;
         };
         view.select_receiver(first, ui.ctx());
+    }
+    if view.radio == Radio::Bluetooth && !core.is_mock() {
+        view.networks = view.heard.networks();
     }
     if let Some(list) = view.listing.as_ref().and_then(|r| r.try_recv().ok()) {
         view.networks = list;
@@ -228,15 +325,17 @@ fn page(ui: &mut Ui, core: &mut Core, view: &mut View) {
 
     ui.horizontal_wrapped(|ui| {
         let mut chosen = view.iface.clone();
-        let combo = egui::ComboBox::from_label(tr("Receiver"))
-            .selected_text(&chosen)
-            .show_ui(ui, |ui| {
-                for name in &receivers {
-                    ui.selectable_value(&mut chosen, name.clone(), name);
-                }
-            });
-        widgets::follow_focus(combo.response);
-        view.select_receiver(chosen, ui.ctx());
+        if view.radio == Radio::Wifi {
+            let combo = egui::ComboBox::from_label(tr("Receiver"))
+                .selected_text(&chosen)
+                .show_ui(ui, |ui| {
+                    for name in &receivers {
+                        ui.selectable_value(&mut chosen, name.clone(), name);
+                    }
+                });
+            widgets::follow_focus(combo.response);
+            view.select_receiver(chosen, ui.ctx());
+        }
 
         let mut sound = core.settings.geiger_sound;
         let clicks = ui.checkbox(&mut sound, tr("Geiger clicks (g)"));
@@ -248,7 +347,11 @@ fn page(ui: &mut Ui, core: &mut Core, view: &mut View) {
         if widgets::follow_focus(hidden).changed() {
             save_toggle(core, |s| s.radar_hide_target = hide);
         }
-        widgets::follow_focus(ui.checkbox(&mut view.scanning, tr("Ask for new scans (transmits)")));
+        let scans = match view.radio {
+            Radio::Wifi => tr("Ask for new scans (transmits)"),
+            Radio::Bluetooth => tr("Scan Bluetooth (transmits)"),
+        };
+        widgets::follow_focus(ui.checkbox(&mut view.scanning, scans));
     });
 
     let target = view.finder.as_ref().and_then(SignalFinder::target);
@@ -257,7 +360,7 @@ fn page(ui: &mut Ui, core: &mut Core, view: &mut View) {
         let name = match &target {
             None => tr("none chosen").to_owned(),
             Some(_) if hidden => tr("target locked").to_owned(),
-            Some(t) => shown_name(t),
+            Some(t) => shown_name(t, view.radio),
         };
         ui.label(trf("Target: {}", &[&name]));
         if target.is_some() {
@@ -286,15 +389,37 @@ fn page(ui: &mut Ui, core: &mut Core, view: &mut View) {
         return;
     };
     ui.separator();
-    live(ui, &snapshot, target.as_ref(), hidden);
+    if view.radio == Radio::Bluetooth && !view.scanning && !core.is_mock() {
+        ui.colored_label(theme::amber(), bluetooth_needs_scan());
+    }
+    live(ui, &snapshot, target.as_ref(), hidden, view.radio);
     calibration(ui, view, &snapshot);
 }
 
-fn shown_name(target: &FinderTarget) -> String {
-    if target.ssid.is_empty() {
-        tr("(hidden network)").to_owned()
-    } else {
+fn shown_name(target: &FinderTarget, radio: Radio) -> String {
+    if !target.ssid.is_empty() {
         target.ssid.clone()
+    } else if radio == Radio::Bluetooth {
+        tr("(unnamed device)").to_owned()
+    } else {
+        tr("(hidden network)").to_owned()
+    }
+}
+
+fn bluetooth_needs_scan() -> &'static str {
+    tr("Bluetooth only hears while scanning, which transmits. Tick the box above.")
+}
+
+/// Why the Bluetooth list is empty.
+fn bluetooth_silence(view: &View) -> &'static str {
+    if !view.scanning {
+        bluetooth_needs_scan()
+    } else if view.no_tool {
+        tr("bluetoothctl is missing: install the BlueZ tools.")
+    } else if view.heard.refused() {
+        tr("Bluetooth is off or blocked. Turn it on in your system, then tick the box again.")
+    } else {
+        tr("Listening for Bluetooth devices.")
     }
 }
 
@@ -302,7 +427,10 @@ fn picker(ui: &mut Ui, core: &mut Core, view: &mut View) {
     ui.separator();
     ui.horizontal_wrapped(|ui| {
         ui.strong(tr("Choose a target"));
-        if widgets::follow_focus(ui.button(tr("Refresh list (r)"))).clicked() {
+        // The Bluetooth list is live.
+        if view.radio == Radio::Wifi
+            && widgets::follow_focus(ui.button(tr("Refresh list (r)"))).clicked()
+        {
             view.refresh(ui.ctx());
         }
         if view.listing.is_some() {
@@ -310,23 +438,28 @@ fn picker(ui: &mut Ui, core: &mut Core, view: &mut View) {
         }
     });
     if view.networks.is_empty() && view.listing.is_none() {
-        ui.colored_label(
-            theme::muted(),
-            tr("No network known. Tick the box above, then refresh."),
-        );
+        let why = if view.radio == Radio::Bluetooth {
+            bluetooth_silence(view)
+        } else {
+            tr("No network known. Tick the box above, then refresh.")
+        };
+        ui.colored_label(theme::muted(), why);
     }
     let mut picked = None;
     for network in &view.networks {
         let t = &network.target;
         let level = network.dbm.map_or_else(String::new, |v| format!("{v} dBm"));
-        let text = format!(
-            "{} · {} {} · {} · {} · {level}",
-            shown_name(t),
-            tr("channel"),
-            t.channel,
-            t.security,
-            t.bssid,
-        );
+        let name = shown_name(t, view.radio);
+        let text = match view.radio {
+            Radio::Wifi => format!(
+                "{name} · {} {} · {} · {} · {level}",
+                tr("channel"),
+                t.channel,
+                t.security,
+                t.bssid,
+            ),
+            Radio::Bluetooth => format!("{name} · {} · {level}", t.bssid),
+        };
         if widgets::follow_focus(ui.button(text)).clicked() {
             picked = Some(t.clone());
         }
@@ -347,16 +480,31 @@ fn number(value: Option<f64>, unit: &str) -> String {
     value.map_or_else(String::new, |v| format!("{v:.1} {unit}"))
 }
 
-fn live(ui: &mut Ui, s: &FinderSnapshot, target: Option<&FinderTarget>, hidden: bool) {
+fn live(
+    ui: &mut Ui,
+    s: &FinderSnapshot,
+    target: Option<&FinderTarget>,
+    hidden: bool,
+    radio: Radio,
+) {
     if hidden {
         ui.label(
             RichText::new(tr("TARGET LOCKED"))
                 .heading()
                 .color(theme::gold()),
         );
-        ui.label(RichText::new(tr("bssid hidden")).color(theme::muted()));
+        let what = if radio == Radio::Bluetooth {
+            tr("address hidden")
+        } else {
+            tr("bssid hidden")
+        };
+        ui.label(RichText::new(what).color(theme::muted()));
     } else if let Some(t) = target {
-        ui.label(RichText::new(shown_name(t)).heading().color(theme::gold()));
+        ui.label(
+            RichText::new(shown_name(t, radio))
+                .heading()
+                .color(theme::gold()),
+        );
         ui.label(RichText::new(&t.bssid).color(theme::muted()));
     }
     let (trend, color) = match s.trend {
