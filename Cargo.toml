@@ -1,6 +1,6 @@
 [package]
 name = "network-toolbox"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2024"
 # The oldest Rust the dependencies accept.
 rust-version = "1.96"
