@@ -82,6 +82,9 @@ A log is kept in `%APPDATA%\NetworkToolbox\network-toolbox.log` (Linux:
 a dialog. `network-toolbox --doctor` prints which graphics adapter would be used,
 or why none answers, without opening the window.
 
+The window is drawn with Direct3D 12 on Windows, and with Vulkan or OpenGL on
+Linux. The `WGPU_BACKEND` variable chooses otherwise (`vulkan`, `dx12`, `gl`).
+
 ## Mock and replay
 
 ```sh

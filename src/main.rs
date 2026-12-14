@@ -159,10 +159,12 @@ fn main() {
         brand::APP_NAME,
         native(graphics::options()),
         Box::new(|cc| {
+            let mut app = App::new(&cc.egui_ctx, options);
             if let Some(state) = &cc.wgpu_render_state {
-                log::info!("graphics: {}", graphics::describe(state));
+                app.core.graphics = graphics::describe(state);
+                log::info!("graphics: {}", app.core.graphics);
             }
-            Ok(Box::new(App::new(&cc.egui_ctx, options)))
+            Ok(Box::new(app))
         }),
     );
     if let Err(e) = started {

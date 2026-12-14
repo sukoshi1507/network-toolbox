@@ -864,6 +864,7 @@ pub const TABLE: &[(&str, &str)] = &[
     ("Close a dialog", "Fermer une fenêtre"),
     ("About", "Informations"),
     ("Product", "Produit"),
+    ("Graphics", "Affichage"),
     ("Version", "Version"),
     ("Build", "Compilation"),
     ("MSIX package", "Paquet MSIX"),

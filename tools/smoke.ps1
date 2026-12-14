@@ -4,6 +4,14 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 New-Item -ItemType Directory -Force $Out | Out-Null
 
+# The renderer starts, with Direct3D 12.
+$report = Join-Path $Out "doctor.txt"
+$doctor = Start-Process -FilePath $Exe -ArgumentList "--doctor" -PassThru -Wait -RedirectStandardOutput $report
+Get-Content $report
+if ($doctor.ExitCode -ne 0 -or -not (Select-String -Path $report -Pattern "adapter: Direct3D 12" -Quiet)) {
+    throw "doctor: exit code $($doctor.ExitCode), expected a Direct3D 12 adapter"
+}
+
 foreach ($case in @(@{ name = "mock"; args = @("--mock") }, @{ name = "live"; args = @() })) {
     $params = @{ FilePath = $Exe; PassThru = $true }
     if ($case.args.Count) { $params.ArgumentList = $case.args }

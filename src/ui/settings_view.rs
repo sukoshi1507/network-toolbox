@@ -176,6 +176,9 @@ pub fn show(ui: &mut Ui, core: &mut Core) -> bool {
                 tr("Portable (unpackaged)")
             };
             widgets::field(ui, tr("Installation"), channel);
+            if !core.graphics.is_empty() {
+                widgets::field(ui, tr("Graphics"), &core.graphics);
+            }
             if packaged {
                 ui.hyperlink_to(
                     tr("Check for updates in Microsoft Store"),

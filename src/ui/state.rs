@@ -134,6 +134,8 @@ pub struct Message {
 pub struct Core {
     dirs: Dirs,
     live_dirs: Dirs,
+    /// The graphics adapter the window is drawn with, for *About*.
+    pub graphics: String,
     custom_frames: Vec<Vec<u8>>,
     pub settings: Settings,
     pub history: History,
@@ -283,6 +285,7 @@ impl Core {
         let mut core = Core {
             dirs: options.dirs.clone(),
             live_dirs: options.dirs,
+            graphics: String::new(),
             custom_frames: options.frames,
             settings: Settings::default(),
             history: History::empty(PathBuf::new()),

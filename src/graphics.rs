@@ -2,9 +2,24 @@
 
 use eframe::{egui_wgpu, wgpu};
 
+/// Windows tries Direct3D 12 only: every Windows 10 and 11 has it (in software on a virtual machine or over Remote
+/// Desktop), while wgpu would otherwise pick a Vulkan driver over it for the same card, and never come back to it when
+/// that driver fails. `WGPU_BACKEND` overrides the choice.
+fn backends(requested: Option<wgpu::Backends>) -> wgpu::Backends {
+    requested.unwrap_or(if cfg!(windows) {
+        wgpu::Backends::DX12
+    } else {
+        wgpu::Backends::VULKAN | wgpu::Backends::GL
+    })
+}
+
 /// The configuration of the window's renderer.
 pub fn options() -> egui_wgpu::WgpuConfiguration {
-    egui_wgpu::WgpuConfiguration::default()
+    let mut options = egui_wgpu::WgpuConfiguration::default();
+    if let egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_setup {
+        setup.instance_descriptor.backends = backends(wgpu::Backends::from_env());
+    }
+    options
 }
 
 /// The graphics APIs that will be tried.
@@ -42,4 +57,17 @@ pub fn describe(state: &egui_wgpu::RenderState) -> String {
         line.push_str(&format!(" · {}", driver.trim()));
     }
     line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_system_chooses_the_backend_unless_the_user_does() {
+        let usual = backends(None);
+        assert_eq!(usual.contains(wgpu::Backends::DX12), cfg!(windows));
+        assert_eq!(usual.contains(wgpu::Backends::VULKAN), !cfg!(windows));
+        assert_eq!(backends(Some(wgpu::Backends::GL)), wgpu::Backends::GL);
+    }
 }
