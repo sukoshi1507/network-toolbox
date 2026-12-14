@@ -75,6 +75,13 @@ Output: `target/x86_64-pc-windows-msvc/release/network-toolbox.exe`.
 On the PC that runs it, install [Npcap](https://npcap.com). Without it the app
 still starts, and History and Settings work.
 
+## If it does not start
+
+A log is kept in `%APPDATA%\NetworkToolbox\network-toolbox.log` (Linux:
+`~/.local/share/network-toolbox/`), and a failure to open the window is shown in
+a dialog. `network-toolbox --doctor` prints which graphics adapter would be used,
+or why none answers, without opening the window.
+
 ## Mock and replay
 
 ```sh

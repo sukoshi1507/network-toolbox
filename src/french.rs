@@ -2,6 +2,18 @@
 
 pub const TABLE: &[(&str, &str)] = &[
     (
+        "Network Toolbox could not start: {}",
+        "Network Toolbox n'a pas pu démarrer : {}",
+    ),
+    (
+        "The graphics driver is the usual cause. Details are in this file: {}",
+        "Le pilote graphique en est la cause habituelle. Les détails sont dans ce fichier : {}",
+    ),
+    (
+        "Network Toolbox stopped after an internal error. Details are in this file: {}",
+        "Network Toolbox s'est arrêté après une erreur interne. Les détails sont dans ce fichier : {}",
+    ),
+    (
         "libpcap is required for capture",
         "libpcap est nécessaire pour capturer",
     ),

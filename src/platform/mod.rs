@@ -182,3 +182,9 @@ fn trim(value: f64) -> String {
     let s = format!("{value:.1}");
     s.strip_suffix(".0").unwrap_or(&s).to_owned()
 }
+
+/// Lets `--doctor` print in the terminal it was started from (Windows window programs have none of their own).
+pub fn attach_console() {
+    #[cfg(windows)]
+    windows::attach_console();
+}

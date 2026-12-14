@@ -7,10 +7,14 @@ pub mod card;
 #[cfg(feature = "desktop")]
 pub mod flow;
 pub(crate) mod french;
+#[cfg(feature = "desktop")]
+pub mod graphics;
 pub mod history;
 pub mod i18n;
 #[cfg(feature = "desktop")]
 pub mod inventory;
+#[cfg(feature = "desktop")]
+pub mod logger;
 #[cfg(feature = "desktop")]
 pub mod meraki;
 pub mod model;

@@ -19,10 +19,17 @@ use windows_sys::Win32::Networking::WinSock::{
     AF_INET, AF_INET6, AF_UNSPEC, SOCKADDR, SOCKADDR_IN, SOCKADDR_IN6,
 };
 use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
+use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
 use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
 };
+
+/// A release build is a window program: started from a terminal, this lets it print there.
+pub fn attach_console() {
+    // SAFETY: takes no pointer; it fails harmlessly without a parent console or when one is attached already.
+    unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
+}
 
 pub fn prefers_reduced_motion() -> bool {
     let mut enabled: i32 = 1;

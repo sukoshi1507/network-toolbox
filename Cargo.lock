@@ -2305,6 +2305,7 @@ dependencies = [
  "image",
  "libc",
  "libloading 0.9.1",
+ "log",
  "maxminddb",
  "rfd",
  "serde",
