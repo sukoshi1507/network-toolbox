@@ -64,7 +64,6 @@ sudo setcap cap_net_raw,cap_net_admin=eip /usr/bin/network-toolbox
 rustup target add x86_64-pc-windows-msvc
 rustup component add llvm-tools
 cargo install --locked cargo-xwin
-# unzip https://npcap.com/dist/npcap-sdk-1.16.zip into vendor/npcap-sdk/
 
 cargo xwin check --target x86_64-pc-windows-msvc
 cargo xwin build --release --target x86_64-pc-windows-msvc
@@ -84,6 +83,11 @@ or why none answers, without opening the window.
 
 The window is drawn with Direct3D 12 on Windows, and with Vulkan or OpenGL on
 Linux. The `WGPU_BACKEND` variable chooses otherwise (`vulkan`, `dx12`, `gl`).
+
+## History
+
+`history.jsonl`, in the data folder, is kept under 10 MB: a larger file loses
+its oldest events at the next start, down to 8 MB. Export what you want to keep.
 
 ## Mock and replay
 
@@ -139,8 +143,8 @@ The CardputerZero companion is
 ## Notes
 
 - Capture is filtered to CDP, LLDP, ARP and DHCP. Promiscuous mode is on.
-- `build.rs` adds the Npcap SDK to the linker path, but nothing links against
-  `wpcap.lib`: `wpcap.dll` is loaded from System32 at runtime.
+- Nothing links against `wpcap.lib` and no Npcap SDK is needed to build:
+  `wpcap.dll` is loaded from System32 at runtime.
 - Fonts: Press Start 2P and VT323, SIL Open Font License (`assets/fonts/`).
 - The DHCP probe sends a Discover only (no Request, so no lease is taken) and
   times the Offer through the passive capture. The TCP ping is a full connect,

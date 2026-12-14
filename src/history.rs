@@ -5,6 +5,11 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+/// A history file larger than this is compacted when it is opened: a few thousand events.
+pub const SIZE_LIMIT: u64 = 10 * 1024 * 1024;
+/// What compaction keeps, newest first. Below [`SIZE_LIMIT`] so that it does not run at every start.
+const SIZE_KEPT: u64 = 8 * 1024 * 1024;
+
 pub struct History {
     path: PathBuf,
     records: Vec<Record>,
@@ -60,8 +65,12 @@ impl History {
         }
     }
 
-    /// Loads `path`; a missing file is an empty history.
+    /// Loads `path`; a missing file is an empty history. A file over [`SIZE_LIMIT`] first loses its oldest events.
     pub fn open(path: PathBuf) -> io::Result<Self> {
+        // Should this fail (a read-only folder, say), everything is loaded as before.
+        if let Err(e) = compact(&path, SIZE_LIMIT, SIZE_KEPT) {
+            log_warning(&path, &e);
+        }
         let mut history = History::empty(path);
         let file = match File::open(&history.path) {
             Ok(f) => f,
@@ -146,6 +155,40 @@ impl History {
             .filter(|&i| terms.iter().all(|t| self.index[i].contains(t)))
             .collect()
     }
+}
+
+#[cfg(feature = "desktop")]
+fn log_warning(path: &Path, error: &io::Error) {
+    log::warn!("cannot compact {}: {error}", path.display());
+}
+
+#[cfg(not(feature = "desktop"))]
+fn log_warning(_: &Path, _: &io::Error) {}
+
+/// Rewrites a file larger than `limit` bytes with its last whole lines, at most `kept` bytes of them.
+fn compact(path: &Path, limit: u64, kept: u64) -> io::Result<()> {
+    let mut file = match File::open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    let size = file.metadata()?.len();
+    if size <= limit || size <= kept {
+        return Ok(());
+    }
+    // One byte earlier: when it ends a line, the next one is whole and stays.
+    file.seek(SeekFrom::Start(size - kept - 1))?;
+    let mut tail = Vec::new();
+    file.read_to_end(&mut tail)?;
+    let start = tail
+        .iter()
+        .position(|&b| b == b'\n')
+        .map_or(tail.len(), |i| i + 1);
+    let temp = path.with_extension("tmp");
+    let mut out = File::create(&temp)?;
+    out.write_all(&tail[start..])?;
+    out.sync_all()?;
+    fs::rename(temp, path)
 }
 
 /// Quotes a CSV field. Values come from the network, so anything a spreadsheet
@@ -249,4 +292,35 @@ pub fn pcap_frames<'a>(
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compaction_keeps_the_newest_whole_lines() {
+        let dir = std::env::temp_dir().join(format!("nt-compact-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("history.jsonl");
+        let text = "one\ntwo\nthree\nfour\n";
+        fs::write(&path, text).unwrap();
+        compact(&path, text.len() as u64, 5).unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            text,
+            "not over the limit"
+        );
+        compact(&path, 10, 11).unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "three\nfour\n",
+            "exactly two lines fit"
+        );
+        fs::write(&path, text).unwrap();
+        compact(&path, 10, 9).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "four\n", "no half line");
+        compact(&dir.join("absent"), 1, 1).unwrap();
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

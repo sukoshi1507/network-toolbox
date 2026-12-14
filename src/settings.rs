@@ -1,4 +1,6 @@
 //! User settings and application directories.
+//!
+//! The history beside them is capped: past 10 MB ([`crate::history`]) its oldest events are dropped at the next start.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;

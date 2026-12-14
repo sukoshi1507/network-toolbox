@@ -1,0 +1,5 @@
+# The compiler of CI and of the released builds (the Arch package uses the distribution's).
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

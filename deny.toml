@@ -1,0 +1,30 @@
+# cargo deny check
+[advisories]
+# chrono is declared unmaintained, with no known flaw. It dates the history, the reports and the journal: moving to
+# `jiff` or `time` is a change of its own.
+ignore = ["RUSTSEC-2026-0543"]
+
+[licenses]
+# permissive licences; OFL and Ubuntu-font are egui's bundled fonts, CDLA-Permissive is certificate data
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/sukoshi1507/zerostack-cardputer3d"]

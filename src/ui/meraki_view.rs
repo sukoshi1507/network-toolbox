@@ -6,6 +6,7 @@ use super::{theme, widgets};
 use crate::i18n::{tr, trf};
 use crate::meraki::Port;
 use egui::{RichText, ScrollArea, Ui};
+use zeroize::Zeroize;
 
 #[derive(Default)]
 pub struct View {
@@ -67,7 +68,7 @@ fn connection(ui: &mut Ui, core: &mut Core, view: &mut View) {
             if widgets::follow_focus(ui.button(tr("Disconnect"))).clicked() {
                 core.disconnect_meraki();
                 // The key is forgotten with the connection.
-                view.key.clear();
+                view.key.zeroize();
             }
         });
     });

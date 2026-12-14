@@ -15,7 +15,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - run: rustup update stable --no-self-update && rustup component add clippy rustfmt
+      # the toolchain of rust-toolchain.toml
+      - run: rustup toolchain install
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked -- --nocapture
@@ -35,3 +36,11 @@ jobs:
         with:
           name: network-toolbox-windows-x64
           path: target/release/network-toolbox.exe
+
+  deny:
+    # licences, advisories and where the dependencies come from (deny.toml)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2

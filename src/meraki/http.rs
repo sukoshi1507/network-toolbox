@@ -4,13 +4,15 @@
 
 use super::{Api, BASE};
 use std::time::Duration;
+use zeroize::Zeroizing;
 
 const TIMEOUT: Duration = Duration::from_secs(20);
 const MAX_REDIRECTS: usize = 3;
 const MAX_RETRY_WAIT: u64 = 5;
 
 pub struct Http {
-    key: String,
+    /// Wiped when the connection is dropped.
+    key: Zeroizing<String>,
     agent: ureq::Agent,
 }
 
@@ -25,7 +27,7 @@ impl Http {
             .build()
             .into();
         Http {
-            key: key.trim().to_owned(),
+            key: Zeroizing::new(key.trim().to_owned()),
             agent,
         }
     }
@@ -48,11 +50,12 @@ impl Api for Http {
         let mut url = format!("{BASE}{path}");
         let mut retried = false;
         let mut redirects = 0;
+        let authorization = Zeroizing::new(format!("Bearer {}", self.key.as_str()));
         loop {
             let mut response = self
                 .agent
                 .get(&url)
-                .header("Authorization", &format!("Bearer {}", self.key))
+                .header("Authorization", authorization.as_str())
                 .header("Accept", "application/json")
                 .call()
                 .map_err(|e| e.to_string())?;

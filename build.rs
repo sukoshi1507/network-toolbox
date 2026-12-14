@@ -1,8 +1,7 @@
-//! Adds the Npcap SDK to the linker search path for Windows targets.
+//! Gives the build its date and, on Windows, the executable its icon and version.
 //!
-//! The application does NOT link against `wpcap.lib`: `wpcap.dll` is loaded at
-//! runtime (`src/capture/npcap.rs`) so the program starts on machines without
-//! Npcap. The search path is configured for tooling that expects it.
+//! Nothing here concerns Npcap: `wpcap.dll` is loaded at run time (`src/capture/pcap.rs`), so no SDK is needed to
+//! build and the program starts on machines without it.
 
 use std::{env, path::PathBuf};
 
@@ -69,16 +68,8 @@ fn main() {
     println!("cargo::rerun-if-env-changed=SOURCE_DATE_EPOCH");
     println!("cargo::rerun-if-changed=src");
     println!("cargo::rerun-if-changed=build.rs");
-    println!("cargo::rerun-if-changed=vendor/npcap-sdk/Lib/x64");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
     embed_resources();
-    let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default());
-    let lib = root.join("vendor/npcap-sdk/Lib/x64");
-    if lib.is_dir() {
-        println!("cargo::rustc-link-search=native={}", lib.display());
-    } else {
-        println!("cargo::warning=Npcap SDK not found at {}", lib.display());
-    }
 }
